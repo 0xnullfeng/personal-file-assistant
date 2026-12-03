@@ -218,6 +218,13 @@ macOS。代码里对 Windows 做了适配（找文件、系统保护区、终端
 
 </details>
 
+<details>
+<summary>为什么不要把项目放在 /tmp、/opt 这类系统目录下？</summary>
+
+助手有一条规矩：系统目录（Mac 的 `/System`、`/Library`、`/private` 等，Linux 的 `/opt` 等）里的东西不改。如果项目本身被放在这些目录下（Mac 的 `/tmp` 实际就在 `/private` 里），它连自己的知识库文件夹 `data/docs/` 都改不了，测试也会有一个过不了。放在自己的家目录下就没事。
+
+</details>
+
 ## License
 
 [MIT](LICENSE)
