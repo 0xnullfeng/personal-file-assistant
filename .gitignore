@@ -1,0 +1,14 @@
+__pycache__/
+venv/
+.env
+.idea/
+.vscode/
+*.log
+rag_demo/backup/
+rag_demo/db/
+rag_demo/sources.json
+rag_demo/data/conversations.json
+rag_demo/data/instance.json
+.DS_Store
+.screenshots/
+*.tmp

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>个人文件助手 · 悬浮按钮</title>
+<style>
+  /* 桌面悬浮按钮：窗口本身就是 60×60 的透明方块，这里在正中画一个圆。
+     配色和对话窗是一个路子：灰蓝做底、纸色做描边和图标，琥珀色只用来提醒"需要你确认"。
+     圆有四种样子，由 body 的 data-state 决定：
+       idle    平时：文件夹图标            open    对话窗开着：文件夹图标 + 多一圈细边
+       confirm 等你确认：琥珀色底 + "!"     answer  收着的时候答完了：气泡图标 */
+  :root { --paper: #f5f1e8; --slate: #5b6f8c; --slate-deep: #43566f; --amber: #b9852d; }
+  html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+
+  #ball {
+    --lift: 0px;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #8497b4 0%, var(--slate) 56%, var(--slate-deep) 100%);
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    touch-action: none;
+    animation: arrive .5s cubic-bezier(.2,.7,.2,1) both;
+    transition: filter .18s;
+  }
+  #ball:hover { --lift: -1px; filter: brightness(1.12); }
+  #ball:active { cursor: grabbing; }
+  #ball::before {  /* 琥珀色的一层，平时透明，confirm 时显出来 */
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #ddb35e 0%, var(--amber) 56%, #8e641b 100%);
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  #ball::after {  /* 纸色的细边 */
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px rgba(245, 241, 232, .9);
+  }
+  body[data-state="confirm"] #ball::before { opacity: 1; animation: pulse 1.5s ease-in-out infinite; }
+  body[data-state="open"] #ball::after { box-shadow: inset 0 0 0 2px rgba(245, 241, 232, .95), inset 0 0 0 5px rgba(245, 241, 232, .24); }
+
+  .glyph {
+    grid-area: 1 / 1;
+    position: relative;
+    width: 26px;
+    height: 26px;
+    color: var(--paper);
+    opacity: 0;
+    transform: translateY(var(--lift)) scale(.55);
+    transition: opacity .16s, transform .26s cubic-bezier(.2,.7,.2,1);
+  }
+  body[data-state="idle"] #g-folder, body[data-state="open"] #g-folder,
+  body[data-state="confirm"] #g-alert, body[data-state="answer"] #g-reply { opacity: 1; transform: translateY(var(--lift)); }
+
+  /* 右上角的 ×：鼠标移到小圆钮上才出现，点它退出整个程序 */
+  #quit {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--slate-deep);
+    box-shadow: 0 1px 3px rgba(43, 42, 39, .3);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity .16s, transform .2s cubic-bezier(.2,.7,.2,1), background .15s;
+  }
+  #ball:hover #quit { opacity: 1; transform: none; }
+  #ball #quit:hover { transform: scale(1.14); background: #fffdf7; color: #2b2a27; }
+
+  @keyframes arrive { from { opacity: 0; transform: translateX(18px) scale(.4); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    #ball, #ball::before, .glyph, #quit { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body data-state="open">
+  <div id="ball" role="button" aria-label="打开或收起个人文件助手" title="点一下：弹出 / 收起助手（按住可以拖动；右上角 × 退出）">
+    <svg id="g-folder" class="glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    </svg>
+    <svg id="g-reply" class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="9.5" r="1.2" fill="currentColor" stroke="none"/>
+    </svg>
+    <svg id="g-alert" class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+      <path d="M12 5v9"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>
+    </svg>
+    <div id="quit" role="button" aria-label="退出" title="退出">
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+      </svg>
+    </div>
+  </div>
+</body>
+<script>
+  // 这个窗口（小圆钮）的边长；能拖动的范围、它一开始的位置，都是 Python 启动时通过网址传进来的
+  const SIZE = window.innerWidth;
+  const q = new URLSearchParams(location.search);
+  const [LEFT, TOP, WIDTH, HEIGHT] = q.get('area').split(',').map(Number);
+  let pos = q.get('at').split(',').map(Number);  // 小圆钮左上角现在的位置 [x, y]，拖动时自己记
+  const clampX = (x) => Math.min(Math.max(x, LEFT), LEFT + WIDTH - SIZE);
+  const clampY = (y) => Math.min(Math.max(y, TOP), TOP + HEIGHT - SIZE);
+
+  const ball = document.getElementById('ball');
+  const quit = document.getElementById('quit');
+  const api = () => window.pywebview && window.pywebview.api;  // pywebview 加载好之后才有
+
+  // 页面里有这个函数，Python 那边会调用它来换图标：{ open: true/false, badge: 'confirm' | 'answer' }
+  window.ballState = (s) => {
+    document.body.dataset.state = s.open ? 'open' : (s.badge || 'idle');
+  };
+
+  // ─────────────── 拖动：按住移动超过 6 像素才算拖，否则当作"点一下" ───────────────
+  // ox, oy：按下那一刻鼠标在屏幕上的位置，用来判断"到底拖没拖"；sx, sy：上一次事件的位置，用来算这次移动了多少
+  let press = null;
+
+  ball.addEventListener('pointerdown', (e) => {
+    press = { ox: e.screenX, oy: e.screenY, sx: e.screenX, sy: e.screenY, dragged: false };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!press || !api()) return;
+    const dx = e.screenX - press.sx, dy = e.screenY - press.sy;  // 鼠标这一下移动了多少
+    press.sx = e.screenX;
+    press.sy = e.screenY;
+    if (!press.dragged) {
+      if (Math.hypot(e.screenX - press.ox, e.screenY - press.oy) < 6) return;  // 手抖了几像素，还当它是点击
+      press.dragged = true;
+    }
+    pos = [clampX(pos[0] + dx), clampY(pos[1] + dy)];  // 小圆钮跟着鼠标走，但不拖出屏幕
+    pywebview._jsApiCallback('pywebviewMoveWindow', pos, 'move');  // pywebview 自带的"移动窗口"通道
+  });
+
+  window.addEventListener('pointerup', () => setTimeout(() => { press = null; }, 0));  // 等 click 事件看完再清
+
+  // ─────────────── 点击 ───────────────
+  ball.addEventListener('click', async () => {
+    if ((press && press.dragged) || !api()) return;  // 刚才是在拖动，不算点击
+    ballState(await api().toggle());
+  });
+
+  quit.addEventListener('click', (e) => {
+    e.stopPropagation();  // 别让这次点击再冒泡给小圆钮，否则会顺带切换对话窗
+    if (api()) api().quit();
+  });
+</script>
+</html>
